@@ -1,0 +1,10 @@
+.DS_Store
+.now/
+dist/
+node_modules/
+target/git switch -c my-branch-name
+*.tsbuildinfo
+.jest_cache
+.claude/
+build/
+.env 
