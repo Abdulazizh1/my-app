@@ -1,65 +1,83 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code when working in this repository.
 
-## Project Overview
+## Project
 
-ServiceNow Fluent application called "Incident Helper" (scope: `x_2133260_incident`). A CRUD UI for ServiceNow incidents, built with React 19 and deployed to a ServiceNow Personal Developer Instance (PDI).
+"نادي جياد" (Jeyad Club) — a responsive web app for managing a summer youth
+program club: attendance, early-dismissal permission requests (with QR
+handoff codes), supervisor appointments, field trips with digital consent,
+news/announcements, a digital honor board with badges, in-app messaging,
+notifications, and a web admin dashboard. See `README.md` for the full
+feature list and the deliberate scope simplifications vs. the original PRD.
+
+RTL-first, Arabic primary / English secondary via a language toggle
+(`src/lib/i18n.jsx`). Brand colors and design tokens are defined in
+`src/index.css` under `@theme` (Tailwind v4 CSS-first config) — use the
+`bg-brand`, `text-accent`, `bg-app-bg` etc. utility classes rather than raw
+hex values.
 
 ## Commands
 
 ```bash
-npm run dev       # Start dev server with file watching (now-sdk run dev)
-npm run build     # Build all artifacts for deployment (now-sdk build)
-npm run deploy    # Install/deploy to ServiceNow instance (now-sdk install)
-npm run transform # Transform artifacts (now-sdk transform)
-npm run types     # Generate TypeScript types from instance (now-sdk dependencies)
+npm run dev       # dev server (localhost:5173)
+npm run build     # production build to dist/
+npm run preview   # serve the production build locally
 ```
 
-There are no tests or linting configuration in this project.
+No test suite or linter config beyond the default oxlint from the Vite
+template (`npm run lint`).
 
-## Architecture
+## Data layer — there is no backend
 
-Two layers built together by the Now SDK:
+All app data (trainees, guardians, staff, schedule, attendance, permission
+requests, trips, news, badges, messages, notifications) lives in one JS
+object held by `DbProvider` (`src/lib/DbContext.jsx`), persisted to
+`localStorage`, and seeded on first load from `src/lib/seed.js`.
 
-### Fluent Layer (`src/fluent/`)
-`ui-pages/incident-manager.now.ts` registers a `UiPage` served at `x_2133260_incident_incident_manager.do`. It embeds the compiled React client as `html` with `direct: true`, meaning it is served without a wrapper frame.
+- Read: `const { db } = useDb()`, then plain array `.filter()`/`.find()`.
+- Write: `const { mutate } = useDb(); mutate(draft => { draft.trips.push(...) })`
+  — `mutate` clones the whole state via `structuredClone`, so just mutate
+  `draft` directly (Immer-style ergonomics without the dependency).
+- Auth/session is separate, in `src/lib/AuthContext.jsx` (`useAuth()`):
+  phone+OTP login (OTP is generated client-side and shown on screen — there's
+  no SMS gateway), a biometric-login simulation gated by a per-user flag in
+  `db.biometricByUser`, and `session.activeTraineeId` for the guardian's
+  currently-selected child.
 
-- `now.config.json` defines scope (`x_2133260_incident`) and `scopeId`
-- `Now.ID[...]` references resolve at build time from the scope registry
-- `#now:*` import alias maps to generated types under `./@types/servicenow/fluent/`
+If a real backend ever gets built, the intended seam is `useDb()` /
+`useAuth()` — swap their implementations for API calls and the page
+components shouldn't need to change much.
 
-### Client Layer (`src/client/`)
-Standard React 19 SPA:
-- `app.jsx` — root; owns incidents state, loading/error state, and create/edit/delete orchestration
-- `components/IncidentList.jsx` — table view; handles display and delete action
-- `components/IncidentForm.jsx` — modal overlay for create and edit
-- `services/IncidentService.js` — all REST calls to the ServiceNow Table API
+## Dates
 
-### Build System
-`@servicenow/isomorphic-rollup` bundles the client (entry: `index.html`) into static assets.
-- `now.prebuild.mjs` — production rollup build; writes to `staticContentDir`
-- `now.dev.mjs` — watch mode used by `npm run dev`; `editableSourceCodeOnInstance: true` is set, so source is editable on the instance after deploy
+`ar-SA` defaults to the Hijri calendar and Arabic-Indic digits in `Intl`,
+which silently breaks any date grid built from Gregorian ISO date strings
+(the calendar header says one thing, the day cells say another — this
+happened once already, see `src/lib/format.js`). Always format dates through
+the helpers in `src/lib/format.js` (`formatDate`, `formatDateShort`,
+`formatDateTime`, `formatTime`) rather than calling `Intl.DateTimeFormat`
+directly with `'ar-SA'` — they pin `ar-SA-u-ca-gregory-nu-latn`.
 
-## ServiceNow Table API
+## Routing
 
-`IncidentService` calls `/api/now/table/incident` directly using `window.g_ck` as `X-UserToken` (the CSRF token injected by ServiceNow).
+`HashRouter` (`src/main.jsx`), not `BrowserRouter` — GitHub Pages is a static
+host with no server-side rewrite, so hash routing is what keeps deep links
+(e.g. a shared link to `/app/trips/trip-science`) working after a refresh.
+`vite.config.js` sets `base: '/my-app/'` to match the GitHub Pages path
+(`<owner>.github.io/my-app/`); if the repo is ever renamed, update both.
 
-All requests use `sysparm_display_value=all`, so every field returns as `{ value, display_value }`. Components must unwrap these defensively — use `.value` when sending data back to the API and `.display_value` for rendering.
+## Deployment
 
-**Incident state codes** (numeric string stored in `.value`):
-| Value | Label |
-|-------|-------|
-| `"1"` | New |
-| `"2"` | In Progress |
-| `"3"` | On Hold |
-| `"6"` | Resolved |
-| `"7"` | Closed |
+`.github/workflows/deploy.yml` builds and deploys to GitHub Pages on every
+push to this branch (and `main`). GitHub Pages itself needs to be pointed at
+"GitHub Actions" as its source once, in the repo's Settings → Pages — that
+one-time toggle isn't scriptable via the GitHub App token available in this
+environment (repo-admin-scoped calls return 403).
 
-**Impact codes**: `"1"` = High, `"2"` = Medium, `"3"` = Low.
+## Known simplifications vs. the PRD
 
-**Hardcoded caller_id**: `IncidentService.create()` injects `caller_id: '6816f79cc0a8016401c5a33be04be441'`, which is the PDI admin user's `sys_id`. This will break if deployed to a different instance.
-
-## Development Workflow
-
-`npm run dev` connects to the ServiceNow instance (credentials are managed by the Now SDK), watches `src/client/` for changes, rebuilds via rollup, and hot-reloads the page. Changes to the Fluent layer (`src/fluent/`) require a full `npm run build && npm run deploy`.
+See the "What's simulated" section of `README.md` — no native app, no real
+backend/SMS/push, flat icons instead of the PRD's 3D icon system, and only
+the Guardian and Admin roles have full UIs (Trainee/Supervisor/Security are
+modeled in the data but not yet given their own logins).
