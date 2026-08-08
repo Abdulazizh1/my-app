@@ -6,6 +6,7 @@ const STATUS_STYLES = {
   holiday: { bg: '#F1F5F9', fg: '#5B6470', label: 'إجازة', labelEn: 'Holiday' },
 
   pending: { bg: '#FEF3C7', fg: '#F59E0B', label: 'قيد المراجعة', labelEn: 'Pending' },
+  requested: { bg: '#FEF3C7', fg: '#F59E0B', label: 'بانتظار موافقة ولي الأمر', labelEn: 'Awaiting parent approval' },
   approved: { bg: '#DCFCE7', fg: '#16A34A', label: 'معتمد', labelEn: 'Approved' },
   rejected: { bg: '#FEE2E2', fg: '#DC2626', label: 'مرفوض', labelEn: 'Rejected' },
   executed: { bg: '#E8F3F1', fg: '#0B6E5F', label: 'منفّذ', labelEn: 'Executed' },

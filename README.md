@@ -41,13 +41,33 @@ shown directly on screen. The login page lists these accounts:
 | `0501112223` | مشرف (Supervisor) — أ. خالد الحربي, مجموعة الصقور |
 | `0501112225` | مدرب (Trainer/Coach) — أ. فهد الدوسري, مجموعة الفوارس |
 | `0500000099` | Club admin — أ. نورة القحطاني (web admin dashboard) |
+| `0502223302` | Trainee — سلطان أبو سعود (own account, no guardian involved) |
 
 The two staff accounts share one Staff app (`src/pages/staff/`, routed at
-`/staff`) — home/roster, attendance-taking, schedule, messages, profile.
-مشرف/مدرب is just a `roleLabel` distinction on the same `staff` record type
-(per the PRD glossary, "المشرف" already covers both a group supervisor and an
-activity coach); they get identical permissions, scoped to whichever group
-they're assigned as `staffId` on in `seed.js`.
+`/staff`) — home/roster, attendance-taking, schedule, messages, profile. Only
+مدرب can add new events/sessions to the group's calendar (`StaffSchedule.jsx`
+gates the "+" button on `me.roleLabel === 'مدرب'`) — مشرف and مدرب otherwise
+share identical permissions, since they're both just `staff` records with a
+different `roleLabel` and group assignment (per the PRD glossary, "المشرف"
+already covers both a group supervisor and an activity coach).
+
+**Trainees log in too** (`src/pages/trainee/`, routed at `/trainee`), with
+their own phone+OTP account — no impersonation via the guardian's login. Per
+the PRD's own RBAC matrix, a trainee can browse everything a guardian can
+(schedule, attendance, news, honor board, trips) but can't submit permission
+requests, book appointments, or message staff — those stay guardian-only
+actions. **Trip participation is the one place trainee and guardian meet:**
+a trainee can request to join a trip, but that only creates a `'requested'`
+`tripApproval` — their guardian gets notified and must actually approve
+(digital consent + health notes) or reject it before a seat is held. Try it:
+log in as the trainee above, request a trip, then log in as `0500000001` to
+approve or reject it — logging back in as the trainee shows the result. Most
+trainee screens reuse the guardian's exact components (`Schedule.jsx`,
+`Attendance.jsx`, `Trips.jsx`, `News.jsx`, `HonorBoard.jsx`,
+`Notifications.jsx`) since `useActiveTrainee()` resolves the same shape for
+both roles — only `TripDetail.jsx` branches on `session.role` for the
+approval-flow UI, and `Trips.jsx`/`News.jsx` compute their link base path
+(`/app` vs `/trainee`) from the session instead of hardcoding it.
 
 ## What's simulated (and why)
 
@@ -67,9 +87,9 @@ gateway. None of that is provisionable inside this environment, so:
 - **Icons are flat (lucide-react) with color treatment**, not the PRD's
   bespoke soft-3D/claymorphism icon set — that requires a design production
   pipeline (Spline/Blender/Figma 3D) out of scope for a first build.
-- **Roles built out in full: Guardian, Staff (supervisor/trainer), and
-  Admin.** Trainee and Security/Transport are represented in the data model
-  and RBAC matrix but don't have their own dedicated logins/screens yet.
+- **Roles built out in full: Guardian, Trainee, Staff (supervisor/trainer),
+  and Admin.** Security/Transport is represented in the data model and RBAC
+  matrix but doesn't have its own dedicated login/screens yet.
 - **Dark mode** is skipped — the PRD itself schedules it for v1.2, not the
   MVP.
 
@@ -87,8 +107,10 @@ src/
     hooks.js         useActiveTrainee() etc.
   components/
     ui/              Button, Card, Modal, StatusChip, EmptyState, ...
-    layout/          AppShell + BottomNav (guardian), StaffShell (staff), AdminShell (admin)
-  pages/             one file per guardian-facing screen
+    layout/          AppShell (guardian), TraineeShell, StaffShell, AdminShell
+  pages/             guardian screens; several reused directly for trainee
+                     (Schedule, Attendance, Trips, TripDetail, News, HonorBoard, Notifications)
+  pages/trainee/     trainee-only screens (Home, Profile) — the rest are reused from pages/
   pages/staff/       one file per staff (supervisor/trainer) screen
   pages/admin/       one file per admin screen
 ```

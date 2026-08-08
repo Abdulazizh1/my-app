@@ -4,6 +4,7 @@ import { useAuth } from './lib/AuthContext'
 import AppShell from './components/layout/AppShell'
 import AdminShell from './components/layout/AdminShell'
 import StaffShell from './components/layout/StaffShell'
+import TraineeShell from './components/layout/TraineeShell'
 
 import Login from './pages/auth/Login'
 import VerifyOtp from './pages/auth/VerifyOtp'
@@ -38,11 +39,15 @@ import StaffSchedule from './pages/staff/StaffSchedule'
 import StaffMessages from './pages/staff/StaffMessages'
 import StaffProfile from './pages/staff/StaffProfile'
 
+import TraineeHome from './pages/trainee/TraineeHome'
+import TraineeProfile from './pages/trainee/TraineeProfile'
+
 function RootRedirect() {
   const { session } = useAuth()
   if (!session) return <Navigate to="/login" replace />
   if (session.role === 'admin') return <Navigate to="/admin" replace />
   if (session.role === 'staff') return <Navigate to="/staff" replace />
+  if (session.role === 'trainee') return <Navigate to="/trainee" replace />
   return <Navigate to="/app" replace />
 }
 
@@ -69,6 +74,19 @@ export default function App() {
         <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<Profile />} />
         <Route path="more" element={<More />} />
+      </Route>
+
+      <Route path="/trainee" element={<TraineeShell />}>
+        <Route index element={<TraineeHome />} />
+        <Route path="schedule" element={<Schedule />} />
+        <Route path="attendance" element={<Attendance />} />
+        <Route path="trips" element={<Trips />} />
+        <Route path="trips/:tripId" element={<TripDetail />} />
+        <Route path="news" element={<News />} />
+        <Route path="news/:newsId" element={<NewsDetail />} />
+        <Route path="honor-board" element={<HonorBoard />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="profile" element={<TraineeProfile />} />
       </Route>
 
       <Route path="/staff" element={<StaffShell />}>

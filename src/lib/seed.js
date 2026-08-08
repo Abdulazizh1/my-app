@@ -80,6 +80,7 @@ export function buildSeed() {
       nameEn: 'Mohammed Abusaud',
       dob: '2014-03-12',
       nationalId: '1099887766',
+      phone: '0502223301',
       photo: null,
       color: '#0B6E5F',
       trackId: 'trk-sport',
@@ -96,6 +97,7 @@ export function buildSeed() {
       nameEn: 'Sultan Abusaud',
       dob: '2016-07-02',
       nationalId: '1099887767',
+      phone: '0502223302',
       photo: null,
       color: '#F1731F',
       trackId: 'trk-sport',
@@ -112,6 +114,7 @@ export function buildSeed() {
       nameEn: 'Lama Al-Shehri',
       dob: '2013-11-20',
       nationalId: '1099887799',
+      phone: '0502223303',
       photo: null,
       color: '#8B5CF6',
       trackId: 'trk-robot',
@@ -128,6 +131,7 @@ export function buildSeed() {
       nameEn: 'Faisal Al-Ghamdi',
       dob: '2012-05-08',
       nationalId: '1099887811',
+      phone: '0502223304',
       photo: null,
       color: '#16A34A',
       trackId: 'trk-horse',
@@ -344,9 +348,42 @@ export function buildSeed() {
   ]
 
   const tripApprovals = [
-    { id: 'ta-1', tripId: 'trip-science', traineeId: 'tr-mohammed', status: 'approved', healthNotes: 'حساسية من الفول السوداني', signedAt: addDays(today, -1) + 'T20:10:00' },
-    { id: 'ta-2', tripId: 'trip-desert', traineeId: 'tr-mohammed', status: 'approved', healthNotes: '', signedAt: addDays(today, -12) + 'T18:00:00' },
-    { id: 'ta-3', tripId: 'trip-desert', traineeId: 'tr-sultan', status: 'approved', healthNotes: '', signedAt: addDays(today, -12) + 'T18:00:00' },
+    {
+      id: 'ta-1',
+      tripId: 'trip-science',
+      traineeId: 'tr-mohammed',
+      status: 'approved',
+      requestedBy: 'guardian',
+      healthNotes: 'حساسية من الفول السوداني',
+      signedAt: addDays(today, -1) + 'T20:10:00',
+    },
+    {
+      id: 'ta-2',
+      tripId: 'trip-desert',
+      traineeId: 'tr-mohammed',
+      status: 'approved',
+      requestedBy: 'guardian',
+      healthNotes: '',
+      signedAt: addDays(today, -12) + 'T18:00:00',
+    },
+    {
+      id: 'ta-3',
+      tripId: 'trip-desert',
+      traineeId: 'tr-sultan',
+      status: 'approved',
+      requestedBy: 'guardian',
+      healthNotes: '',
+      signedAt: addDays(today, -12) + 'T18:00:00',
+    },
+    {
+      id: 'ta-4',
+      tripId: 'trip-water',
+      traineeId: 'tr-sultan',
+      status: 'requested',
+      requestedBy: 'trainee',
+      healthNotes: '',
+      signedAt: null,
+    },
   ]
 
   const newsPosts = [
@@ -431,6 +468,16 @@ export function buildSeed() {
     { id: 'ntf-3', userId: 'g-abusaud', type: 'news', title: 'تعميم عاجل جديد', body: 'تعديل موعد الانصراف يوم الخميس', deepLink: '/app/news', read: false, createdAt: addDays(today, -1) + 'T16:00:00' },
     { id: 'ntf-4', userId: 'g-abusaud', type: 'badge', title: 'وسام جديد لمحمد 🎉', body: 'حصل محمد على وسام الانضباط', deepLink: '/app/honor-board', read: false, createdAt: addDays(today, -5) + 'T15:00:00' },
     { id: 'ntf-5', userId: 'g-abusaud', type: 'trip', title: 'رحلة علمية جديدة متاحة', body: 'مركز العلوم والتقنية — يرجى تأكيد المشاركة', deepLink: '/app/trips', read: true, createdAt: addDays(today, -6) + 'T09:00:00' },
+    {
+      id: 'ntf-6',
+      userId: 'g-abusaud',
+      type: 'trip',
+      title: 'سلطان يطلب المشاركة في رحلة',
+      body: 'رحلة ترفيهية — المنتزه المائي — بانتظار موافقتك',
+      deepLink: '/app/trips/trip-water',
+      read: false,
+      createdAt: addDays(today, -1) + 'T19:00:00',
+    },
   ]
 
   return {

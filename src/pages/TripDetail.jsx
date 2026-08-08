@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { MapPin, Calendar, Clock3, Wallet, Wrench, ShieldCheck, CheckCircle2 } from 'lucide-react'
+import { MapPin, Calendar, Clock3, Wallet, Wrench, ShieldCheck, CheckCircle2, HandHeart, XCircle } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import StatusChip from '../components/ui/StatusChip'
 import { useDb } from '../lib/DbContext'
+import { useAuth } from '../lib/AuthContext'
 import { useActiveTrainee } from '../lib/hooks'
 import { useLang } from '../lib/i18n'
 import { formatDate, formatDateTime, formatTime } from '../lib/format'
@@ -15,8 +16,10 @@ const TRIP_COLORS = { علمية: '#0B6E5F', ترفيهية: '#F1731F', رياض
 export default function TripDetail() {
   const { tripId } = useParams()
   const { db, mutate } = useDb()
-  const { trainee } = useActiveTrainee()
+  const { session } = useAuth()
+  const { trainee, guardian } = useActiveTrainee()
   const { lang } = useLang()
+  const isTrainee = session.role === 'trainee'
   const [healthNotes, setHealthNotes] = useState(trainee?.healthNotes ?? '')
   const [agree, setAgree] = useState(false)
 
@@ -31,18 +34,85 @@ export default function TripDetail() {
 
   if (!trip) return null
 
-  function confirm() {
+  function requestFromTrainee() {
     mutate((d) => {
-      const trip2 = d.trips.find((t) => t.id === tripId)
-      const currentTaken = d.tripApprovals.filter((a) => a.tripId === tripId && a.status === 'approved').length
-      const status = currentTaken < trip2.capacity ? 'approved' : 'waitlist'
       d.tripApprovals.push({
         id: `ta-${Date.now()}`,
         tripId,
         traineeId: trainee.id,
-        status,
-        healthNotes,
-        signedAt: new Date().toISOString(),
+        status: 'requested',
+        requestedBy: 'trainee',
+        healthNotes: '',
+        signedAt: null,
+      })
+      trainee.guardianIds.forEach((guardianId) => {
+        d.notifications.unshift({
+          id: `ntf-${Date.now()}-${guardianId}`,
+          userId: guardianId,
+          type: 'trip',
+          title: `${trainee.name} يطلب المشاركة في رحلة`,
+          body: trip.title,
+          deepLink: `/app/trips/${tripId}`,
+          read: false,
+          createdAt: new Date().toISOString(),
+        })
+      })
+    })
+  }
+
+  function guardianConfirm() {
+    mutate((d) => {
+      const trip2 = d.trips.find((t) => t.id === tripId)
+      const currentTaken = d.tripApprovals.filter((a) => a.tripId === tripId && a.status === 'approved').length
+      const status = currentTaken < trip2.capacity ? 'approved' : 'waitlist'
+      const existing = d.tripApprovals.find((a) => a.tripId === tripId && a.traineeId === trainee.id)
+      if (existing) {
+        existing.status = status
+        existing.healthNotes = healthNotes
+        existing.signedAt = new Date().toISOString()
+        existing.approvedBy = guardian.id
+      } else {
+        d.tripApprovals.push({
+          id: `ta-${Date.now()}`,
+          tripId,
+          traineeId: trainee.id,
+          status,
+          requestedBy: 'guardian',
+          healthNotes,
+          signedAt: new Date().toISOString(),
+        })
+      }
+      if (existing?.requestedBy === 'trainee') {
+        d.notifications.unshift({
+          id: `ntf-${Date.now()}-${trainee.id}`,
+          userId: trainee.id,
+          type: 'trip',
+          title: 'وافق ولي أمرك على مشاركتك',
+          body: trip.title,
+          deepLink: `/trainee/trips/${tripId}`,
+          read: false,
+          createdAt: new Date().toISOString(),
+        })
+      }
+    })
+  }
+
+  function guardianReject() {
+    mutate((d) => {
+      const existing = d.tripApprovals.find((a) => a.tripId === tripId && a.traineeId === trainee.id)
+      if (existing) {
+        existing.status = 'rejected'
+        existing.approvedBy = guardian.id
+      }
+      d.notifications.unshift({
+        id: `ntf-${Date.now()}-${trainee.id}`,
+        userId: trainee.id,
+        type: 'trip',
+        title: 'رفض ولي أمرك طلب المشاركة',
+        body: trip.title,
+        deepLink: `/trainee/trips/${tripId}`,
+        read: false,
+        createdAt: new Date().toISOString(),
       })
     })
   }
@@ -75,14 +145,17 @@ export default function TripDetail() {
         </div>
       </Card>
 
-      {approval ? (
-        <Card className="mt-4 items-center gap-2 text-center">
-          <CheckCircle2 className="text-success" size={28} />
-          <p className="font-extrabold text-text">تم تسجيل موافقتك</p>
-          <StatusChip status={approval.status} lang={lang} />
-          <p className="text-xs text-text-soft">تاريخ التوقيع: {formatDateTime(approval.signedAt, lang)}</p>
+      {/* No approval record yet */}
+      {!approval && trip.status !== 'past' && isTrainee && (
+        <Card className="mt-4 flex flex-col items-center gap-3 text-center">
+          <HandHeart className="text-brand" size={28} />
+          <p className="font-extrabold text-text">تريد المشاركة في هذه الرحلة؟</p>
+          <p className="text-xs text-text-soft">سيُرسل طلبك لولي أمرك للموافقة النهائية وحجز المقعد.</p>
+          <Button onClick={requestFromTrainee}>طلب المشاركة</Button>
         </Card>
-      ) : trip.status === 'past' ? null : (
+      )}
+
+      {!approval && trip.status !== 'past' && !isTrainee && (
         <Card className="mt-4 flex flex-col gap-3">
           <p className="font-extrabold text-text">الموافقة الرقمية وحجز مقعد</p>
           <label className="block">
@@ -93,9 +166,59 @@ export default function TripDetail() {
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
             أقرّ بموافقتي على مشاركة ابني/ابنتي في هذه الرحلة وأتحمّل المسؤولية الكاملة وفق سياسة النادي.
           </label>
-          <Button disabled={!agree} onClick={confirm}>
+          <Button disabled={!agree} onClick={guardianConfirm}>
             موافقة وحجز مقعد
           </Button>
+        </Card>
+      )}
+
+      {/* Trainee requested, awaiting parent */}
+      {approval?.status === 'requested' && isTrainee && (
+        <Card className="mt-4 items-center gap-2 text-center">
+          <Clock3 className="text-warning" size={28} />
+          <p className="font-extrabold text-text">طلبك قيد المراجعة</p>
+          <StatusChip status="requested" lang={lang} />
+        </Card>
+      )}
+
+      {approval?.status === 'requested' && !isTrainee && (
+        <Card className="mt-4 flex flex-col gap-3 border-2 border-accent/30 bg-accent-light">
+          <p className="font-extrabold text-text">{trainee?.name} يطلب المشاركة في هذه الرحلة</p>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-text-soft">ملاحظات صحية أو غذائية (اختياري)</span>
+            <textarea value={healthNotes} onChange={(e) => setHealthNotes(e.target.value)} className="input h-16 resize-none py-2" />
+          </label>
+          <label className="flex items-start gap-2 text-xs text-text-soft">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
+            أقرّ بموافقتي على مشاركة ابني/ابنتي في هذه الرحلة وأتحمّل المسؤولية الكاملة وفق سياسة النادي.
+          </label>
+          <div className="flex gap-2">
+            <Button disabled={!agree} onClick={guardianConfirm} className="flex-1">
+              موافقة وحجز مقعد
+            </Button>
+            <Button variant="danger" onClick={guardianReject} className="flex-1">
+              <XCircle size={16} /> رفض
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Approved / waitlisted */}
+      {(approval?.status === 'approved' || approval?.status === 'waitlist') && (
+        <Card className="mt-4 items-center gap-2 text-center">
+          <CheckCircle2 className="text-success" size={28} />
+          <p className="font-extrabold text-text">{isTrainee ? 'وافق ولي أمرك على مشاركتك' : 'تم تسجيل موافقتك'}</p>
+          <StatusChip status={approval.status} lang={lang} />
+          <p className="text-xs text-text-soft">تاريخ التوقيع: {formatDateTime(approval.signedAt, lang)}</p>
+        </Card>
+      )}
+
+      {/* Rejected */}
+      {approval?.status === 'rejected' && (
+        <Card className="mt-4 items-center gap-2 text-center">
+          <XCircle className="text-danger" size={28} />
+          <p className="font-extrabold text-text">{isTrainee ? 'رفض ولي أمرك طلب المشاركة' : 'تم رفض المشاركة'}</p>
+          <StatusChip status="rejected" lang={lang} />
         </Card>
       )}
     </div>

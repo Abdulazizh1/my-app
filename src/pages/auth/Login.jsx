@@ -12,6 +12,7 @@ const DEMO_ACCOUNTS = [
   { phone: '0501112223', label: 'مشرف — أ. خالد الحربي (مجموعة الصقور)' },
   { phone: '0501112225', label: 'مدرب — أ. فهد الدوسري (مجموعة الفوارس)' },
   { phone: '0500000099', label: 'إدارة النادي — أ. نورة القحطاني' },
+  { phone: '0502223302', label: 'متدرب — سلطان أبو سعود (حساب المتدرب)' },
 ]
 
 export default function Login() {
@@ -27,6 +28,7 @@ export default function Login() {
     if (!res.ok) return
     if (res.session.role === 'admin') return navigate('/admin')
     if (res.session.role === 'staff') return navigate('/staff')
+    if (res.session.role === 'trainee') return navigate('/trainee')
     const guardian = db.guardians.find((g) => g.id === res.session.userId)
     navigate(guardian?.traineeIds?.length > 1 ? '/select-trainee' : '/app')
   }

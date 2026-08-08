@@ -4,6 +4,7 @@ import { Newspaper } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
 import EmptyState from '../components/ui/EmptyState'
 import { useDb } from '../lib/DbContext'
+import { useAuth } from '../lib/AuthContext'
 import { useLang } from '../lib/i18n'
 import { formatDateTime } from '../lib/format'
 
@@ -11,8 +12,10 @@ const CATEGORIES = ['الكل', 'إعلانات', 'فعاليات', 'أخبار 
 
 export default function News() {
   const { db } = useDb()
+  const { session } = useAuth()
   const { lang } = useLang()
   const [category, setCategory] = useState('الكل')
+  const base = session.role === 'trainee' ? '/trainee' : '/app'
 
   const posts = useMemo(() => {
     const list = [...db.newsPosts].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
@@ -40,7 +43,7 @@ export default function News() {
       ) : (
         <div className="flex flex-col gap-3">
           {posts.map((p) => (
-            <Link key={p.id} to={`/app/news/${p.id}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm">
+            <Link key={p.id} to={`${base}/news/${p.id}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand">
                 <Newspaper size={22} />
               </div>

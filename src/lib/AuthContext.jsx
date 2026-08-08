@@ -13,6 +13,14 @@ function findAccountByPhone(db, phone) {
   if (guardian) return { role: 'guardian', id: guardian.id, name: guardian.name }
   const staffMember = db.staff.find((s) => s.phone === phone)
   if (staffMember) return { role: staffMember.isAdmin ? 'admin' : 'staff', id: staffMember.id, name: staffMember.name }
+  const trainee = db.trainees.find((t) => t.phone === phone)
+  if (trainee) return { role: 'trainee', id: trainee.id, name: trainee.name }
+  return null
+}
+
+function activeTraineeIdFor(account, db) {
+  if (account.role === 'guardian') return db.guardians.find((g) => g.id === account.id)?.traineeIds?.[0] ?? null
+  if (account.role === 'trainee') return account.id
   return null
 }
 
@@ -69,7 +77,7 @@ export function AuthProvider({ children }) {
         role: account.role,
         userId: account.id,
         name: account.name,
-        activeTraineeId: account.role === 'guardian' ? db.guardians.find((g) => g.id === account.id)?.traineeIds?.[0] ?? null : null,
+        activeTraineeId: activeTraineeIdFor(account, db),
         loginAt: new Date().toISOString(),
       }
       setSession(newSession)
@@ -95,7 +103,7 @@ export function AuthProvider({ children }) {
       role: lastAccount.role,
       userId: lastAccount.userId,
       name: lastAccount.name,
-      activeTraineeId: lastAccount.role === 'guardian' ? db.guardians.find((g) => g.id === lastAccount.userId)?.traineeIds?.[0] ?? null : null,
+      activeTraineeId: activeTraineeIdFor({ role: lastAccount.role, id: lastAccount.userId }, db),
       loginAt: new Date().toISOString(),
     }
     setSession(newSession)
