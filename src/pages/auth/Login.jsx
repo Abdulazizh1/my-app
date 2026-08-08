@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ShieldCheck, Sparkles, Fingerprint } from 'lucide-react'
+import { ShieldCheck, Fingerprint } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { useAuth } from '../../lib/AuthContext'
 import { useLang } from '../../lib/i18n'
@@ -9,6 +9,8 @@ import { useDb } from '../../lib/DbContext'
 const DEMO_ACCOUNTS = [
   { phone: '0500000001', label: 'ولي أمر — سعود أبو سعود (طفلان)' },
   { phone: '0500000002', label: 'ولي أمر — هند الشهري (طفلة واحدة)' },
+  { phone: '0501112223', label: 'مشرف — أ. خالد الحربي (مجموعة الصقور)' },
+  { phone: '0501112225', label: 'مدرب — أ. فهد الدوسري (مجموعة الفوارس)' },
   { phone: '0500000099', label: 'إدارة النادي — أ. نورة القحطاني' },
 ]
 
@@ -24,6 +26,7 @@ export default function Login() {
     const res = loginWithBiometric()
     if (!res.ok) return
     if (res.session.role === 'admin') return navigate('/admin')
+    if (res.session.role === 'staff') return navigate('/staff')
     const guardian = db.guardians.find((g) => g.id === res.session.userId)
     navigate(guardian?.traineeIds?.length > 1 ? '/select-trainee' : '/app')
   }
@@ -50,11 +53,10 @@ export default function Login() {
       </button>
 
       <div className="mt-10 flex flex-col items-center text-center">
-        <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/15 shadow-lg">
-          <Sparkles size={36} />
+        <div className="flex h-32 w-32 items-center justify-center rounded-3xl bg-white/90 p-3 shadow-lg">
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="نادي جياد" className="h-full w-full object-contain" />
         </div>
-        <h1 className="mt-5 text-3xl font-extrabold">نادي جياد</h1>
-        <p className="mt-1 text-white/80">Jeyad Club — منصة البرامج الصيفية</p>
+        <p className="mt-4 text-white/80">Jeyad Club — منصة البرامج الصيفية</p>
       </div>
 
       <div className="mt-10 rounded-3xl bg-white p-6 text-text shadow-xl">

@@ -38,7 +38,16 @@ shown directly on screen. The login page lists these accounts:
 |---|---|
 | `0500000001` | Guardian — سعود أبو سعود (2 trainees, to exercise the trainee-switcher) |
 | `0500000002` | Guardian — هند الشهري (1 trainee, honor-board privacy opted out) |
+| `0501112223` | مشرف (Supervisor) — أ. خالد الحربي, مجموعة الصقور |
+| `0501112225` | مدرب (Trainer/Coach) — أ. فهد الدوسري, مجموعة الفوارس |
 | `0500000099` | Club admin — أ. نورة القحطاني (web admin dashboard) |
+
+The two staff accounts share one Staff app (`src/pages/staff/`, routed at
+`/staff`) — home/roster, attendance-taking, schedule, messages, profile.
+مشرف/مدرب is just a `roleLabel` distinction on the same `staff` record type
+(per the PRD glossary, "المشرف" already covers both a group supervisor and an
+activity coach); they get identical permissions, scoped to whichever group
+they're assigned as `staffId` on in `seed.js`.
 
 ## What's simulated (and why)
 
@@ -58,9 +67,9 @@ gateway. None of that is provisionable inside this environment, so:
 - **Icons are flat (lucide-react) with color treatment**, not the PRD's
   bespoke soft-3D/claymorphism icon set — that requires a design production
   pipeline (Spline/Blender/Figma 3D) out of scope for a first build.
-- **Roles built out in full: Guardian (parent) and Admin.** Trainee,
-  Supervisor, and Security/Transport are represented in the data model and
-  RBAC matrix but don't have their own dedicated logins/screens yet.
+- **Roles built out in full: Guardian, Staff (supervisor/trainer), and
+  Admin.** Trainee and Security/Transport are represented in the data model
+  and RBAC matrix but don't have their own dedicated logins/screens yet.
 - **Dark mode** is skipped — the PRD itself schedules it for v1.2, not the
   MVP.
 
@@ -78,9 +87,10 @@ src/
     hooks.js         useActiveTrainee() etc.
   components/
     ui/              Button, Card, Modal, StatusChip, EmptyState, ...
-    layout/          AppShell + BottomNav (guardian app), AdminShell (admin)
+    layout/          AppShell + BottomNav (guardian), StaffShell (staff), AdminShell (admin)
   pages/             one file per guardian-facing screen
-  pages/admin/        one file per admin screen
+  pages/staff/       one file per staff (supervisor/trainer) screen
+  pages/admin/       one file per admin screen
 ```
 
 Routing is a `HashRouter` (URLs like `/#/app/schedule`) so deep links survive

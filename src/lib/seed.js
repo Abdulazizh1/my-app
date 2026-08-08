@@ -25,6 +25,7 @@ export function buildSeed() {
       name: 'أ. خالد الحربي',
       nameEn: 'Khaled Al-Harbi',
       specialty: 'مشرف المسار الرياضي',
+      roleLabel: 'مشرف',
       trackId: 'trk-sport',
       phone: '0501112223',
       avatarColor: '#0B6E5F',
@@ -35,6 +36,7 @@ export function buildSeed() {
       name: 'أ. سارة العتيبي',
       nameEn: 'Sara Al-Otaibi',
       specialty: 'مشرفة مسار الروبوت والعلوم',
+      roleLabel: 'مشرف',
       trackId: 'trk-robot',
       phone: '0501112224',
       avatarColor: '#F1731F',
@@ -44,7 +46,8 @@ export function buildSeed() {
       id: 'staff-fahad',
       name: 'أ. فهد الدوسري',
       nameEn: 'Fahad Al-Dosari',
-      specialty: 'مشرف مسار الفروسية',
+      specialty: 'مدرب الفروسية',
+      roleLabel: 'مدرب',
       trackId: 'trk-horse',
       phone: '0501112225',
       avatarColor: '#16A34A',
@@ -55,6 +58,7 @@ export function buildSeed() {
       name: 'أ. نورة القحطاني',
       nameEn: 'Noura Al-Qahtani',
       specialty: 'مسؤولة تشغيل النادي',
+      roleLabel: 'إدارة',
       trackId: null,
       phone: '0500000099',
       avatarColor: '#5B6470',
@@ -66,7 +70,7 @@ export function buildSeed() {
   const groups = [
     { id: 'grp-falcons', name: 'مجموعة الصقور', trackId: 'trk-sport', staffId: 'staff-khaled', traineeIds: ['tr-mohammed', 'tr-sultan'] },
     { id: 'grp-innovators', name: 'مجموعة المبتكرين', trackId: 'trk-robot', staffId: 'staff-sara', traineeIds: ['tr-lama'] },
-    { id: 'grp-riders', name: 'مجموعة الفوارس', trackId: 'trk-horse', staffId: 'staff-fahad', traineeIds: [] },
+    { id: 'grp-riders', name: 'مجموعة الفوارس', trackId: 'trk-horse', staffId: 'staff-fahad', traineeIds: ['tr-faisal'] },
   ]
 
   const trainees = [
@@ -118,6 +122,22 @@ export function buildSeed() {
       badgeIds: [],
       publicConsent: false,
     },
+    {
+      id: 'tr-faisal',
+      name: 'فيصل الغامدي',
+      nameEn: 'Faisal Al-Ghamdi',
+      dob: '2012-05-08',
+      nationalId: '1099887811',
+      photo: null,
+      color: '#16A34A',
+      trackId: 'trk-horse',
+      groupId: 'grp-riders',
+      guardianIds: ['g-ghamdi'],
+      healthNotes: '',
+      emergencyContact: '0506665544 (الوالد)',
+      badgeIds: [],
+      publicConsent: true,
+    },
   ]
 
   const guardians = [
@@ -140,6 +160,16 @@ export function buildSeed() {
       relation: 'الأم',
       traineeIds: ['tr-lama'],
       privacy: { publishInHonorBoard: false, notifyAttendance: true, notifySms: false },
+    },
+    {
+      id: 'g-ghamdi',
+      name: 'بندر الغامدي',
+      nameEn: 'Bandar Al-Ghamdi',
+      phone: '0500000003',
+      email: 'bandar.ghamdi@example.com',
+      relation: 'الأب',
+      traineeIds: ['tr-faisal'],
+      privacy: { publishInHonorBoard: true, notifyAttendance: true, notifySms: true },
     },
   ]
 
@@ -173,7 +203,13 @@ export function buildSeed() {
     const date = addDays(today, -offset)
     const dow = new Date(date + 'T00:00:00').getDay()
     if (dow === 5 || dow === 6) continue // weekend
-    for (const traineeId of ['tr-mohammed', 'tr-sultan', 'tr-lama']) {
+    const recorderByTrainee = {
+      'tr-mohammed': 'staff-khaled',
+      'tr-sultan': 'staff-khaled',
+      'tr-lama': 'staff-sara',
+      'tr-faisal': 'staff-fahad',
+    }
+    for (const traineeId of ['tr-mohammed', 'tr-sultan', 'tr-lama', 'tr-faisal']) {
       const roll = Math.random()
       let status = 'present'
       if (roll > 0.92) status = 'absent'
@@ -185,7 +221,7 @@ export function buildSeed() {
         status,
         checkIn: status === 'absent' ? null : status === 'late' ? '08:24' : '07:48',
         checkOut: status === 'absent' ? null : '13:30',
-        recordedBy: 'staff-khaled',
+        recordedBy: recorderByTrainee[traineeId],
       })
     }
   }

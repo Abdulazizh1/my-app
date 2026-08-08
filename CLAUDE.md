@@ -17,6 +17,12 @@ RTL-first, Arabic primary / English secondary via a language toggle
 `bg-brand`, `text-accent`, `bg-app-bg` etc. utility classes rather than raw
 hex values.
 
+The real club logo lives in `public/logo.png` (transparent, trimmed to
+content) and `public/logo-square.png` (padded square, used as the favicon).
+Reference public assets in JSX as `` `${import.meta.env.BASE_URL}logo.png` ``,
+not a hardcoded `/logo.png` — the Vite `base: '/my-app/'` config only gets
+applied to raw string literals in `index.html`, not to strings inside JS/JSX.
+
 ## Commands
 
 ```bash
@@ -43,7 +49,13 @@ object held by `DbProvider` (`src/lib/DbContext.jsx`), persisted to
   phone+OTP login (OTP is generated client-side and shown on screen — there's
   no SMS gateway), a biometric-login simulation gated by a per-user flag in
   `db.biometricByUser`, and `session.activeTraineeId` for the guardian's
-  currently-selected child.
+  currently-selected child. Role is derived from which array the phone number
+  matches (`db.guardians` → `'guardian'`, `db.staff` → `'staff'` or `'admin'`
+  if `isAdmin`) — there's no separate `role` field to keep in sync.
+- Three login-capable roles today: guardian (`/app`), staff (`/staff` —
+  covers both مشرف/supervisor and مدرب/trainer via a `roleLabel` field on the
+  same `staff` record; identical permissions, just a different label and
+  which group's `staffId` they're assigned to), and admin (`/admin`).
 
 If a real backend ever gets built, the intended seam is `useDb()` /
 `useAuth()` — swap their implementations for API calls and the page
@@ -79,5 +91,5 @@ environment (repo-admin-scoped calls return 403).
 
 See the "What's simulated" section of `README.md` — no native app, no real
 backend/SMS/push, flat icons instead of the PRD's 3D icon system, and only
-the Guardian and Admin roles have full UIs (Trainee/Supervisor/Security are
-modeled in the data but not yet given their own logins).
+Guardian, Staff, and Admin roles have full UIs (Trainee/Security are modeled
+in the data but not yet given their own logins).

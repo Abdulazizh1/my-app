@@ -110,7 +110,7 @@ export default function AdminUsers() {
                 <p className="font-extrabold text-text">{s.name}</p>
                 <p className="text-xs text-text-soft">{s.specialty}</p>
               </div>
-              {s.isAdmin && <span className="rounded-full bg-brand-tint px-2.5 py-1 text-[11px] font-bold text-brand">إدارة</span>}
+              <span className="rounded-full bg-brand-tint px-2.5 py-1 text-[11px] font-bold text-brand">{s.roleLabel}</span>
             </Card>
           ))}
         </div>

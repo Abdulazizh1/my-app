@@ -32,7 +32,9 @@ export default function AdminShell() {
     <div className="flex min-h-screen bg-app-bg">
       <aside className="flex w-64 shrink-0 flex-col border-e border-border bg-white p-4 max-md:hidden">
         <div className="mb-6 flex items-center gap-2 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white font-extrabold">ج</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-tint p-1">
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="نادي جياد" className="h-full w-full object-contain" />
+          </div>
           <div>
             <p className="font-extrabold text-text">نادي جياد</p>
             <p className="text-xs text-text-soft">لوحة التحكم الإدارية</p>

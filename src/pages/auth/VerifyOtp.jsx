@@ -44,6 +44,7 @@ export default function VerifyOtp() {
       return
     }
     if (res.session.role === 'admin') return navigate('/admin')
+    if (res.session.role === 'staff') return navigate('/staff')
     const guardian = db.guardians.find((g) => g.id === res.session.userId)
     navigate(guardian?.traineeIds?.length > 1 ? '/select-trainee' : '/app')
   }
